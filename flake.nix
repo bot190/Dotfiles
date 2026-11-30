@@ -30,6 +30,11 @@ rec {
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Public SSH keys registered on GitHub; refresh with `nix flake update github-keys`.
+    github-keys = {
+      url = "file+https://github.com/bot190.keys";
+      flake = false;
+    };
   };
 
   outputs =
@@ -39,6 +44,7 @@ rec {
       sops-nix,
       agent-of-empires,
       llm-agents,
+      github-keys,
       ...
     }:
     let
@@ -71,7 +77,7 @@ rec {
               home-manager.backupFileExtension = "hm-backup";
               home-manager.sharedModules = [ sops-nix.homeManagerModules.sops ];
               home-manager.extraSpecialArgs = {
-                inherit agent-of-empires llm-agents;
+                inherit agent-of-empires llm-agents github-keys;
               };
 
               home-manager.users.ben = import ./ingvar/home.nix;
@@ -87,7 +93,7 @@ rec {
             nixpkgsConfig = {
               allowUnfree = true;
             };
-            inherit agent-of-empires llm-agents;
+            inherit agent-of-empires llm-agents github-keys;
           };
           modules = [
             sops-nix.homeManagerModules.sops

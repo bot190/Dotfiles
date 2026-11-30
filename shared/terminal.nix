@@ -1,11 +1,36 @@
 {
   agent-of-empires,
   config,
+  github-keys,
   llm-agents,
   pkgs,
   ...
 }:
 
+let
+  # Prints the first SSH agent key that is also registered on GitHub, in the
+  # `key::<pubkey>` form git expects from gpg.ssh.defaultKeyCommand.
+  # The GitHub key list is the `github-keys` flake input, pinned in flake.lock.
+  git-signing-key = pkgs.writeShellApplication {
+    name = "git-signing-key";
+    runtimeInputs = with pkgs; [
+      gnugrep
+      openssh
+    ];
+    text = ''
+      # Compare on "type base64" only; comments differ between agent and GitHub.
+      while read -r type blob _; do
+        if grep -qxF "$type $blob" ${github-keys}; then
+          echo "key::$type $blob"
+          exit 0
+        fi
+      done < <(ssh-add -L)
+
+      echo "git-signing-key: no agent key matches ${github-keys}" >&2
+      exit 1
+    '';
+  };
+in
 {
   home.username = "ben";
   home.homeDirectory = "/home/ben";
@@ -26,6 +51,7 @@
     jless
     jq
     xan
+    home-manager
     hyperfine
     kubectl
     kubectl-rook-ceph
@@ -40,6 +66,8 @@
     ssh-agent-switcher
     agent-of-empires.packages.${pkgs.stdenv.hostPlatform.system}.aoe-with-web
     llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.codex
+    llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code
+    llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-agent-acp
     llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.codex-acp
     llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.codegraph
     llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.openspec
@@ -148,6 +176,7 @@
           scommit = "commit -s";
         };
         init.defaultBranch = "main";
+        gpg.ssh.defaultKeyCommand = "${pkgs.lib.getExe git-signing-key}";
         push = {
           autoSetupRemote = true;
         };
@@ -156,7 +185,8 @@
       signing = {
         format = "ssh";
         signByDefault = true;
-        key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHfRKKcEwIJw+SijhbGzBnGEv3YPRuORsOk06fkEiTgA";
+        # Resolved at signing time via gpg.ssh.defaultKeyCommand below.
+        key = null;
       };
     };
 
@@ -257,5 +287,6 @@
   systemd.user.services.atuin-daemon = {
     Service.EnvironmentFile = config.sops.templates."atuin.env".path;
   };
+
 
 }

@@ -108,6 +108,18 @@
         "type": "github"
       }
     },
+    "github-keys": {
+      "flake": false,
+      "locked": {
+        "narHash": "sha256-m8h+Ycm7IsW+povMtvRzRtsgM0hlXN2ujHGZFAo/1O8=",
+        "type": "file",
+        "url": "https://github.com/bot190.keys"
+      },
+      "original": {
+        "type": "file",
+        "url": "https://github.com/bot190.keys"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -217,6 +229,7 @@
     "root": {
       "inputs": {
         "agent-of-empires": "agent-of-empires",
+        "github-keys": "github-keys",
         "home-manager": "home-manager",
         "llm-agents": "llm-agents",
         "nixpkgs": "nixpkgs_3",
