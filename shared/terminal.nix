@@ -126,6 +126,12 @@ in
       '';
 
       bashrcExtra = ''
+        # The atuin CLI (sync, login, status) reads the sync server from the environment too,
+        # not just the daemon, so load the sops-decrypted address into every shell.
+        if [ -r "${config.sops.secrets.atuin-sync-address.path}" ]; then
+          export ATUIN_SYNC_ADDRESS="$(< "${config.sops.secrets.atuin-sync-address.path}")"
+        fi
+
         ## Allow calling with or without number of commits to show
         function gl {
             if [ -n "$1" ]; then
@@ -295,6 +301,12 @@ in
   };
 
   systemd.user.services.atuin-daemon = {
+    # The rendered env file lives under $XDG_RUNTIME_DIR, so it doesn't exist at login until
+    # sops-nix has run; without this ordering the daemon fails to start and loops on restart.
+    Unit = {
+      After = [ "sops-nix.service" ];
+      Wants = [ "sops-nix.service" ];
+    };
     Service.EnvironmentFile = config.sops.templates."atuin.env".path;
   };
 
