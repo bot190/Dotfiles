@@ -63,6 +63,7 @@ in
     uv
     sops
     go-task
+    gh
     ssh-agent-switcher
     agent-of-empires.packages.${pkgs.stdenv.hostPlatform.system}.aoe-with-web
     llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.codex
