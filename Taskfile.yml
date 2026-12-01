@@ -1,0 +1,51 @@
+version: "3"
+
+vars:
+  # Generations older than this are removed by the clean tasks. Override with `task clean AGE=7d`.
+  AGE: 14d
+
+tasks:
+  default:
+    cmds:
+      - task --list
+    silent: true
+
+  switch:home:
+    desc: Switch the standalone home-manager config (non-NixOS hosts)
+    cmds:
+      - home-manager switch --flake .#ben
+
+  switch:ingvar:
+    desc: Rebuild and switch ingvar's NixOS config (includes its home-manager config)
+    preconditions:
+      - sh: '[ "$(hostname)" = ingvar ]'
+        msg: "switch:ingvar must run on ingvar"
+    cmds:
+      - sudo nixos-rebuild switch --flake .#ingvar
+
+  clean:
+    desc: Delete user profile generations (incl. home-manager) older than AGE, then GC the store
+    cmds:
+      - nix-collect-garbage --delete-older-than {{.AGE}}
+
+  clean:system:
+    desc: Delete NixOS system generations older than AGE, GC the store, and prune boot entries
+    preconditions:
+      - sh: "[ -e /run/current-system ]"
+        msg: "clean:system only applies to NixOS hosts"
+    cmds:
+      - sudo nix-collect-garbage --delete-older-than {{.AGE}}
+      # Boot entries for deleted generations stay until the bootloader config is rewritten.
+      - sudo /run/current-system/bin/switch-to-configuration boot
+
+  optimise:
+    desc: Hard-link identical files in the Nix store to save space
+    cmds:
+      - nix store optimise
+
+  clean:all:
+    desc: Run every cleanup that applies to this host, then optimise the store
+    cmds:
+      - task: clean
+      - cmd: 'if [ -e /run/current-system ]; then task clean:system AGE={{.AGE}}; fi'
+      - task: optimise
