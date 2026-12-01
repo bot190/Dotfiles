@@ -109,6 +109,16 @@ in
       };
 
       profileExtra = ''
+        # Debian's /etc/profile resets PATH, and nix-daemon.sh skips itself when its run-once
+        # guard is inherited (tmux, aoe panes), so restore the nix profile if it went missing.
+        case ":$PATH:" in
+          *":$HOME/.nix-profile/bin:"*) ;;
+          *)
+            unset __ETC_PROFILE_NIX_SOURCED
+            . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
+            ;;
+        esac
+
         if [ -n "''${SSH_CONNECTION:-}" ]; then
           "${pkgs.lib.getExe pkgs.ssh-agent-switcher}" --daemon 2>/dev/null || true
           export SSH_AUTH_SOCK="/tmp/ssh-agent.${config.home.username}"
