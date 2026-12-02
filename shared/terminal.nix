@@ -35,15 +35,6 @@ in
   home.username = "ben";
   home.homeDirectory = "/home/ben";
 
-  sops = {
-    age.keyFile = "${config.home.homeDirectory}/.config/sops/age/keys.txt";
-    defaultSopsFile = ../secrets/ingvar.yaml;
-    secrets.atuin-sync-address = { };
-    templates."atuin.env".content = ''
-      ATUIN_SYNC_ADDRESS=${config.sops.placeholder.atuin-sync-address}
-    '';
-  };
-
   home.packages = with pkgs; [
     ripgrep
     fd
@@ -82,6 +73,7 @@ in
       settings = {
         filter_mode_shell_up_key_binding = "session";
         sync_frequency = "10m";
+        sync_address = "https://atuin.k8s.vroengard.net";
         auto_sync = true;
       };
     };
@@ -127,12 +119,6 @@ in
       '';
 
       bashrcExtra = ''
-        # The atuin CLI (sync, login, status) reads the sync server from the environment too,
-        # not just the daemon, so load the sops-decrypted address into every shell.
-        if [ -r "${config.sops.secrets.atuin-sync-address.path}" ]; then
-          export ATUIN_SYNC_ADDRESS="$(< "${config.sops.secrets.atuin-sync-address.path}")"
-        fi
-
         ## Allow calling with or without number of commits to show
         function gl {
             if [ -n "$1" ]; then
@@ -299,17 +285,14 @@ in
       enable = true;
       enableBashIntegration = true;
     };
-  };
 
-  systemd.user.services.atuin-daemon = {
-    # The rendered env file lives under $XDG_RUNTIME_DIR, so it doesn't exist at login until
-    # sops-nix has run; without this ordering the daemon fails to start and loops on restart.
-    Unit = {
-      After = [ "sops-nix.service" ];
-      Wants = [ "sops-nix.service" ];
+    # Coding agent that works with local models (OpenAI-compatible
+    # endpoints); providers are configured per machine via
+    # programs.opencode.settings.
+    opencode = {
+      enable = true;
+      package = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.opencode;
     };
-    Service.EnvironmentFile = config.sops.templates."atuin.env".path;
   };
-
 
 }

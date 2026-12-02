@@ -26,10 +26,6 @@ rec {
       # to avoid problems caused by different versions of nixpkgs.
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    sops-nix = {
-      url = "github:Mic92/sops-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     # Public SSH keys registered on GitHub; refresh with `nix flake update github-keys`.
     github-keys = {
       url = "file+https://github.com/bot190.keys";
@@ -39,9 +35,9 @@ rec {
 
   outputs =
     {
+      self,
       nixpkgs,
       home-manager,
-      sops-nix,
       agent-of-empires,
       llm-agents,
       github-keys,
@@ -49,55 +45,86 @@ rec {
     }:
     let
       linux_system = "x86_64-linux";
+
+      # Gives Home Manager modules the flake inputs shared/terminal.nix uses,
+      # so it can be imported from other flakes without extraSpecialArgs.
+      terminalModule = {
+        key = "dotfiles#homeModules.terminal";
+        imports = [ ./shared/terminal.nix ];
+        _module.args = { inherit agent-of-empires llm-agents github-keys; };
+      };
+
+      # Home Manager as a NixOS module, so `nixos-rebuild switch` deploys the
+      # user configuration too. Hosts set home-manager.users.ben.
+      homeManagerModule = {
+        imports = [ home-manager.nixosModules.home-manager ];
+        home-manager.useGlobalPkgs = true;
+        home-manager.useUserPackages = true;
+        # Preserve files that predate Home Manager when first taking
+        # ownership of them (notably the existing Niri configuration).
+        home-manager.backupFileExtension = "hm-backup";
+      };
     in
     {
+      # Building blocks for hosts defined here and in other (private) flakes
+      # that take this one as an input.
+      nixosModules = {
+        # Nix settings, the homelab CA, and an extendable unfree allowlist.
+        common =
+          { config, lib, ... }:
+          {
+            # Unfree packages are allowed by name. Hosts append to this list
+            # (e.g. a GPU host adds the NVIDIA driver and CUDA libraries).
+            options.dotfiles.allowedUnfree = lib.mkOption {
+              type = lib.types.listOf lib.types.str;
+              default = [ ];
+              description = "Names (lib.getName) of unfree packages this host may install.";
+            };
+
+            config = {
+              nix.settings = nixConfig;
+              dotfiles.allowedUnfree = [
+                "1password"
+                "1password-cli"
+                "vscode"
+                "obsidian"
+              ];
+              nixpkgs.config.allowUnfreePredicate =
+                pkg: builtins.elem (lib.getName pkg) config.dotfiles.allowedUnfree;
+
+              security.pki.certificateFiles = [ ./shared/cert.pem ];
+            };
+          };
+
+        home-manager = homeManagerModule;
+      };
+
+      homeModules = {
+        terminal = terminalModule;
+      };
+
       nixosConfigurations = {
         ingvar = nixpkgs.lib.nixosSystem {
           modules = [
             ./ingvar/configuration.nix
+            self.nixosModules.common
+            homeManagerModule
             {
-              nix.settings = nixConfig;
-              nixpkgs.config.allowUnfreePredicate =
-                pkg:
-                builtins.elem (nixpkgs.lib.getName pkg) [
-                  "1password"
-                  "1password-cli"
-                  "vscode"
-                  "obsidian"
-                ];
-            }
-            # make home-manager as a module of nixos
-            # so that home-manager configuration will be deployed automatically when executing `nixos-rebuild switch`
-            home-manager.nixosModules.home-manager
-            {
-              home-manager.useGlobalPkgs = true;
-              home-manager.useUserPackages = true;
-              # Preserve files that predate Home Manager when first taking
-              # ownership of them (notably the existing Niri configuration).
-              home-manager.backupFileExtension = "hm-backup";
-              home-manager.sharedModules = [ sops-nix.homeManagerModules.sops ];
               home-manager.extraSpecialArgs = {
                 inherit agent-of-empires llm-agents github-keys;
               };
-
               home-manager.users.ben = import ./ingvar/home.nix;
             }
           ];
         };
       };
 
+      # Generic standalone Home Manager profile for non-NixOS Linux machines.
       homeConfigurations = {
         ben = home-manager.lib.homeManagerConfiguration {
           pkgs = nixpkgs.legacyPackages.${linux_system};
-          extraSpecialArgs = {
-            nixpkgsConfig = {
-              allowUnfree = true;
-            };
-            inherit agent-of-empires llm-agents github-keys;
-          };
           modules = [
-            sops-nix.homeManagerModules.sops
-            ./shared/terminal.nix
+            terminalModule
             {
               home.username = "ben";
               home.homeDirectory = "/home/ben";

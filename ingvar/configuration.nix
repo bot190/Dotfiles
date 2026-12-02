@@ -118,10 +118,6 @@
 
   programs.nix-ld.enable = true;
 
-  security.pki.certificateFiles = [
-    ../shared/cert.pem
-  ];
-
   nix.settings = {
     experimental-features = [
       "nix-command"

@@ -8,7 +8,16 @@ I'm currently running NixOS on an HP Firefly G10A both to try out NixOS, as well
 * [Hypridle](https://github.com/hyprwm/hypridle)
 * [Hyprlock](https://github.com/hyprwm/hyprlock)
 
-## Secrets
-This repo currently uses [git-agecrypt](https://github.com/vlaci/git-agecrypt) to encrypt files that need to be available early on during system build and not just at runtime.
+## Reusing this flake
+Other flakes (e.g. a private one for work machines) can take this one as an input and build on its modules:
 
-This requires installing `git-agecrypt`, and then running `git-agecrypt init` and `git-agecrypt config add -i ~/.ssh/id_ed25519` to configure the local repository correctly. Once this is done the encrypted files should be decrypted upon checkout and automatically encrypted when committing.
+| Output | What it is |
+|---|---|
+| `nixosModules.common` | Nix settings and binary caches, the homelab CA, and an unfree allowlist hosts can extend via `dotfiles.allowedUnfree`. |
+| `nixosModules.home-manager` | Home Manager as a NixOS module; set `home-manager.users.ben`. |
+| `homeModules.terminal` | The shell/terminal setup (`shared/terminal.nix`), usable without passing extra args. |
+
+```nix
+inputs.dotfiles.url = "github:bot190/Dotfiles";
+inputs.nixpkgs.follows = "dotfiles/nixpkgs";
+```
