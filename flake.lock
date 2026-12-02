@@ -20,6 +20,27 @@
         "type": "github"
       }
     },
+    "aoe-jira-plugin": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796250784,
+        "narHash": "sha256-Hzk4Qp5vfcmFFFt8AmUQDgMWIDfsnzrfRbTs/COtzds=",
+        "ref": "feat/nix-flake",
+        "rev": "33927c700e4831668723d6d98a2046ab4be33014",
+        "revCount": 30,
+        "type": "git",
+        "url": "https://git.k8s.vroengard.net/ben.beauregard/aoe-jira-plugin.git"
+      },
+      "original": {
+        "ref": "feat/nix-flake",
+        "type": "git",
+        "url": "https://git.k8s.vroengard.net/ben.beauregard/aoe-jira-plugin.git"
+      }
+    },
     "bun2nix": {
       "inputs": {
         "flake-parts": [
@@ -229,6 +250,7 @@
     "root": {
       "inputs": {
         "agent-of-empires": "agent-of-empires",
+        "aoe-jira-plugin": "aoe-jira-plugin",
         "github-keys": "github-keys",
         "home-manager": "home-manager",
         "llm-agents": "llm-agents",

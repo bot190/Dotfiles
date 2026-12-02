@@ -17,6 +17,10 @@ rec {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     # home-manager, used for managing user configuration
     agent-of-empires.url = "github:agent-of-empires/agent-of-empires";
+    aoe-jira-plugin = {
+      url = "git+https://git.k8s.vroengard.net/ben.beauregard/aoe-jira-plugin.git?ref=feat/nix-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     llm-agents.url = "github:numtide/llm-agents.nix";
     home-manager = {
       url = "github:nix-community/home-manager/release-26.11";
@@ -43,6 +47,7 @@ rec {
       home-manager,
       sops-nix,
       agent-of-empires,
+      aoe-jira-plugin,
       llm-agents,
       github-keys,
       ...
@@ -77,7 +82,7 @@ rec {
               home-manager.backupFileExtension = "hm-backup";
               home-manager.sharedModules = [ sops-nix.homeManagerModules.sops ];
               home-manager.extraSpecialArgs = {
-                inherit agent-of-empires llm-agents github-keys;
+                inherit agent-of-empires aoe-jira-plugin llm-agents github-keys;
               };
 
               home-manager.users.ben = import ./ingvar/home.nix;
@@ -93,7 +98,7 @@ rec {
             nixpkgsConfig = {
               allowUnfree = true;
             };
-            inherit agent-of-empires llm-agents github-keys;
+            inherit agent-of-empires aoe-jira-plugin llm-agents github-keys;
           };
           modules = [
             sops-nix.homeManagerModules.sops

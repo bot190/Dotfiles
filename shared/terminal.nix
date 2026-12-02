@@ -1,5 +1,6 @@
 {
   agent-of-empires,
+  aoe-jira-plugin,
   config,
   github-keys,
   llm-agents,
@@ -32,6 +33,12 @@ let
   };
 in
 {
+  imports = [ ./programs/aoe-plugins.nix ];
+
+  programs.aoe.plugins = [
+    aoe-jira-plugin.packages.${pkgs.stdenv.hostPlatform.system}.default
+  ];
+
   home.username = "ben";
   home.homeDirectory = "/home/ben";
 
