@@ -111,6 +111,21 @@ in
             . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
             ;;
         esac
+      ''
+      # The same reset drops home.sessionPath entries, and hm-session-vars.sh
+      # has its own inherited run-once guard. Re-source it only when its PATH
+      # entries are actually missing, so nested shells don't duplicate them.
+      + pkgs.lib.optionalString (config.home.sessionPath != [ ]) ''
+
+        case ":$PATH:" in
+          *":${builtins.head config.home.sessionPath}:"*) ;;
+          *)
+            unset __HM_SESS_VARS_SOURCED
+            . "${config.home.sessionVariablesPackage}/etc/profile.d/hm-session-vars.sh"
+            ;;
+        esac
+      ''
+      + ''
 
         if [ -n "''${SSH_CONNECTION:-}" ]; then
           "${pkgs.lib.getExe pkgs.ssh-agent-switcher}" --daemon 2>/dev/null || true
