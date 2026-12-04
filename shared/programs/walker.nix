@@ -6,6 +6,6 @@
     systemd.enable = true;
     enableElephantIntegration = true;
   };
-  
+
   services.elephant.enable = true;
 }
