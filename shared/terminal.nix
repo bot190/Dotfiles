@@ -32,6 +32,8 @@ let
   };
 in
 {
+  imports = [ ./programs/kubectl.nix ];
+
   # Defaults only: hosts (and the NixOS Home Manager module) may set these.
   home.username = pkgs.lib.mkDefault "ben";
   home.homeDirectory = pkgs.lib.mkDefault (
@@ -49,7 +51,6 @@ in
       xan
       home-manager
       hyperfine
-      kubectl
       kubectl-rook-ceph
       kubernetes-helm
       fluxcd
