@@ -134,5 +134,55 @@ rec {
           ];
         };
       };
+
+      formatter.${linux_system} = nixpkgs.legacyPackages.${linux_system}.nixfmt-tree;
+
+      # `nix flake check` runs these; CI runs nothing else.
+      checks.${linux_system} =
+        let
+          pkgs = nixpkgs.legacyPackages.${linux_system};
+          inherit (pkgs) lib;
+
+          # Home Manager configs whose shell init files get syntax-checked.
+          homes = {
+            standalone = self.homeConfigurations.ben.config;
+            ingvar = self.nixosConfigurations.ingvar.config.home-manager.users.ben;
+          };
+          shellFiles = [
+            ".bashrc"
+            ".bash_profile"
+            ".profile"
+          ];
+        in
+        {
+          # Evaluates every configuration without building it. Catches option
+          # errors, and files that only exist untracked in a local checkout.
+          eval = pkgs.writeText "eval-configs" (
+            builtins.unsafeDiscardStringContext ''
+              ${self.nixosConfigurations.ingvar.config.system.build.toplevel.drvPath}
+              ${self.homeConfigurations.ben.activationPackage.drvPath}
+            ''
+          );
+
+          format = pkgs.runCommand "nixfmt-check" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
+            find ${self} -name '*.nix' -exec nixfmt --check {} +
+            touch $out
+          '';
+
+          # Shell snippets embedded in Nix strings. Building .bashrc also runs
+          # Home Manager's own syntax check; the profiles get none otherwise.
+          bash-syntax = pkgs.runCommand "bash-syntax" { } ''
+            ${lib.concatStrings (
+              lib.mapAttrsToList (
+                name: home:
+                lib.concatMapStrings (file: ''
+                  echo "${name}: ${file}"
+                  ${lib.getExe pkgs.bash} -n ${home.home.file.${file}.source}
+                '') shellFiles
+              ) homes
+            )}
+            touch $out
+          '';
+        };
     };
 }
