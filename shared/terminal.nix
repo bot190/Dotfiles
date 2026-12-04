@@ -32,38 +32,44 @@ let
   };
 in
 {
-  home.username = "ben";
-  home.homeDirectory = "/home/ben";
+  # Defaults only: hosts (and the NixOS Home Manager module) may set these.
+  home.username = pkgs.lib.mkDefault "ben";
+  home.homeDirectory = pkgs.lib.mkDefault (
+    (if pkgs.stdenv.hostPlatform.isDarwin then "/Users/" else "/home/") + config.home.username
+  );
 
-  home.packages = with pkgs; [
-    ripgrep
-    fd
-    bat
-    jless
-    jq
-    xan
-    home-manager
-    hyperfine
-    kubectl
-    kubectl-rook-ceph
-    kubernetes-helm
-    fluxcd
-    wl-clipboard
-    git-agecrypt
-    unzip
-    uv
-    sops
-    go-task
-    gh
-    ssh-agent-switcher
-    agent-of-empires.packages.${pkgs.stdenv.hostPlatform.system}.aoe-with-web
-    llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.codex
-    llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code
-    llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-agent-acp
-    llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.codex-acp
-    llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.codegraph
-    llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.openspec
-  ];
+  home.packages =
+    with pkgs;
+    [
+      ripgrep
+      fd
+      bat
+      jless
+      jq
+      xan
+      home-manager
+      hyperfine
+      kubectl
+      kubectl-rook-ceph
+      kubernetes-helm
+      fluxcd
+      git-agecrypt
+      unzip
+      uv
+      sops
+      go-task
+      gh
+      ssh-agent-switcher
+      agent-of-empires.packages.${pkgs.stdenv.hostPlatform.system}.aoe-with-web
+      llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.codex
+      llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code
+      llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-agent-acp
+      llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.codex-acp
+      llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.codegraph
+      llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.openspec
+    ]
+    # Wayland-only; macOS has pbcopy/pbpaste.
+    ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [ wl-clipboard ];
 
   programs = {
     atuin = {
@@ -182,7 +188,8 @@ in
       settings = {
         user = {
           name = "Ben Beauregard";
-          email = "bot190@gmail.com";
+          # A default, so flakes building on this one can set a work email.
+          email = pkgs.lib.mkDefault "bot190@gmail.com";
         };
         alias = {
           branch-name = "!git rev-parse --abbrev-ref HEAD";
