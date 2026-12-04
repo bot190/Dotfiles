@@ -1,0 +1,49 @@
+name: Build home
+
+# Builds the standalone Home Manager config, so packages that fail to build
+# or vanished upstream are caught before merging a flake.lock update. The
+# Update flake.lock workflow starts it on its PR branch, since PRs it opens
+# don't trigger pull_request workflows.
+on:
+  pull_request:
+    paths:
+      - flake.lock
+      - .github/workflows/build-home.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-home:
+    runs-on: ubuntu-latest
+    steps:
+      # The runner image ships ~30 GB of SDKs we don't use; the closure is
+      # ~4 GB plus build inputs for anything not in a binary cache.
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /usr/share/swift \
+            /usr/local/lib/android \
+            /usr/local/share/boost \
+            /usr/local/.ghcup \
+            /opt/ghc \
+            /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force > /dev/null
+          df -h /
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        with:
+          # Use the binary caches declared in flake.nix's nixConfig.
+          extra_nix_config: accept-flake-config = true
+      - run: nix build --no-link .#homeConfigurations.ben.activationPackage
+      - if: always()
+        run: df -h /
