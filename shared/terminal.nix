@@ -206,6 +206,20 @@ in
         push = {
           autoSetupRemote = true;
         };
+        credential = {
+          # Holds tokens from git-credential-oauth in memory so the browser
+          # login happens once per 12h, not on every fetch. mkBefore so git
+          # asks the cache before the oauth helper.
+          helper = pkgs.lib.mkBefore [ "cache --timeout 43200" ];
+          # Forgejo, HTTPS only. The client ID is Forgejo's built-in public
+          # (PKCE, no secret) git-credential-oauth app, so it isn't sensitive.
+          "https://git.k8s.vroengard.net" = {
+            oauthClientId = "a4792ccc-144e-407e-86c9-5e7d8d9c3269";
+            oauthScopes = "read_repository write_repository";
+            oauthAuthURL = "/login/oauth/authorize";
+            oauthTokenURL = "/login/oauth/access_token";
+          };
+        };
       };
 
       signing = {
@@ -215,6 +229,8 @@ in
         key = null;
       };
     };
+
+    git-credential-oauth.enable = true;
 
     starship = {
       enable = true;
