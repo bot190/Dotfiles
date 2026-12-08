@@ -32,7 +32,10 @@ let
   };
 in
 {
-  imports = [ ./programs/kubectl.nix ];
+  imports = [
+    ./programs/claude-code.nix
+    ./programs/kubectl.nix
+  ];
 
   # Defaults only: hosts (and the NixOS Home Manager module) may set these.
   home.username = pkgs.lib.mkDefault "ben";
