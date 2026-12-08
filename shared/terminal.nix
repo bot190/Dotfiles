@@ -1,5 +1,4 @@
 {
-  agent-of-empires,
   config,
   github-keys,
   llm-agents,
@@ -64,7 +63,6 @@ in
       go-task
       gh
       ssh-agent-switcher
-      agent-of-empires.packages.${pkgs.stdenv.hostPlatform.system}.aoe-with-web
       llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.codex
       llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code
       llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-agent-acp

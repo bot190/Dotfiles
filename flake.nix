@@ -3,12 +3,10 @@ rec {
 
   nixConfig = {
     extra-substituters = [
-      "https://agent-of-empires.cachix.org"
       "https://cache.numtide.com"
     ];
     extra-trusted-public-keys = [
       "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
-      "agent-of-empires.cachix.org-1:Z+VwTlT8GT7giWN9HhJ+Am0DPGfbFVlafcQioBqJ6wY="
       "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
     ];
   };
@@ -16,7 +14,6 @@ rec {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     # home-manager, used for managing user configuration
-    agent-of-empires.url = "github:agent-of-empires/agent-of-empires";
     llm-agents.url = "github:numtide/llm-agents.nix";
     home-manager = {
       url = "github:nix-community/home-manager/release-26.11";
@@ -38,7 +35,6 @@ rec {
       self,
       nixpkgs,
       home-manager,
-      agent-of-empires,
       llm-agents,
       github-keys,
       ...
@@ -51,7 +47,7 @@ rec {
       terminalModule = {
         key = "dotfiles#homeModules.terminal";
         imports = [ ./shared/terminal.nix ];
-        _module.args = { inherit agent-of-empires llm-agents github-keys; };
+        _module.args = { inherit llm-agents github-keys; };
       };
 
       # Home Manager as a NixOS module, so `nixos-rebuild switch` deploys the
@@ -111,7 +107,7 @@ rec {
             homeManagerModule
             {
               home-manager.extraSpecialArgs = {
-                inherit agent-of-empires llm-agents github-keys;
+                inherit llm-agents github-keys;
               };
               home-manager.users.ben = import ./ingvar/home.nix;
             }
