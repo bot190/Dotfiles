@@ -34,6 +34,7 @@ in
   imports = [
     ./programs/claude-code.nix
     ./programs/kubectl.nix
+    ./programs/neovim.nix
   ];
 
   # Defaults only: hosts (and the NixOS Home Manager module) may set these.
@@ -90,13 +91,6 @@ in
       enable = true;
       enableBashIntegration = true;
       nix-direnv.enable = true;
-    };
-
-    neovim = {
-      enable = true;
-      defaultEditor = true;
-      withRuby = false;
-      withPython3 = false;
     };
 
     bash = {

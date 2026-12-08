@@ -23,6 +23,12 @@ rec {
       # to avoid problems caused by different versions of nixpkgs.
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Neovim configured through Home Manager (shared/programs/neovim.nix).
+    # Its release branch tracks the nixpkgs release above.
+    nixvim = {
+      url = "github:nix-community/nixvim/nixos-26.11";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     # Public SSH keys registered on GitHub; refresh with `nix flake update github-keys`.
     github-keys = {
       url = "file+https://github.com/bot190.keys";
@@ -37,6 +43,7 @@ rec {
       home-manager,
       llm-agents,
       github-keys,
+      nixvim,
       ...
     }:
     let
@@ -46,7 +53,10 @@ rec {
       # so it can be imported from other flakes without extraSpecialArgs.
       terminalModule = {
         key = "dotfiles#homeModules.terminal";
-        imports = [ ./shared/terminal.nix ];
+        imports = [
+          ./shared/terminal.nix
+          nixvim.homeModules.nixvim
+        ];
         _module.args = { inherit llm-agents github-keys; };
       };
 
@@ -109,6 +119,7 @@ rec {
               home-manager.extraSpecialArgs = {
                 inherit llm-agents github-keys;
               };
+              home-manager.sharedModules = [ nixvim.homeModules.nixvim ];
               home-manager.users.ben = import ./ingvar/home.nix;
             }
           ];
