@@ -29,6 +29,30 @@ let
       exit 1
     '';
   };
+
+  # `git continue`: continue whichever rebase, merge, cherry-pick or revert is
+  # in progress. --git-path resolves per-worktree state, so it works in
+  # linked worktrees too.
+  git-continue = pkgs.writeShellApplication {
+    name = "git-continue";
+    runtimeInputs = [ pkgs.git ];
+    text = ''
+      in_progress() { [ -e "$(git rev-parse --git-path "$1")" ]; }
+
+      if in_progress rebase-merge || in_progress rebase-apply; then
+        exec git rebase --continue
+      elif in_progress MERGE_HEAD; then
+        exec git merge --continue
+      elif in_progress CHERRY_PICK_HEAD; then
+        exec git cherry-pick --continue
+      elif in_progress REVERT_HEAD; then
+        exec git revert --continue
+      fi
+
+      echo "git continue: no rebase, merge, cherry-pick or revert in progress" >&2
+      exit 1
+    '';
+  };
 in
 {
   imports = [
@@ -104,7 +128,6 @@ in
 
       shellAliases = {
         gs = "git status";
-        git-continue = "_git_continue";
         l = "ls -lah";
       };
 
@@ -149,30 +172,6 @@ in
                 git --no-pager log -n 2
             fi
         }
-
-
-        _git_continue ()
-        {
-            repo_path=$(git rev-parse --git-dir)
-
-            if [ $? -ne 0 ]; then
-                exit $?
-            fi
-
-            if [ -d "$\{repo_path}/rebase-merge" ]; then
-                git rebase --continue
-            elif [ -d "$\{repo_path}/rebase-apply" ]; then
-                git rebase --continue
-            elif [ -f "$\{repo_path}/MERGE_HEAD" ]; then
-                git merge --continue
-            elif [ -f "$\{repo_path}/CHERRY_PICK_HEAD" ]; then
-                git cherry-pick --continue
-            elif [ -f "$\{repo_path}/REVERT_HEAD" ]; then
-                git revert --continue
-            else
-                echo "No something in progress?"
-            fi
-        }
       '';
     };
 
@@ -197,6 +196,7 @@ in
           update = "!git pull origin $(git branch-name)";
           fpush = "push --force";
           amend = "!git commit --amend --no-edit --date=now";
+          continue = "!${pkgs.lib.getExe git-continue}";
 
           cdiff = "git diff --cached";
           scommit = "commit -s";
