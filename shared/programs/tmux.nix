@@ -66,7 +66,10 @@ in
       set-window-option -g window-status-format '#[fg=cyan,dim]#I#[fg=blue]:#[default]#W#[fg=grey,dim]#F'
       set-window-option -g window-status-current-format '#[bg=black,fg=cyan,bold]#I#[bg=black,fg=cyan]:#[fg=blue]#W#[fg=dim]#F'
 
-      set -g status-right '#[fg=green][#[fg=white]#{network_bandwidth}#[fg=green]] #[fg=green][#{cpu_fg_color}#{cpu_percentage}#[fg=green]] #{battery_color_status_bg}Batt:#{battery_percentage} #{battery_remain} #[fg=green] [#[fg=blue]%Y-%m-%d #[fg=blue]%H:%M#[fg=green]]'
+      # The battery segment shows only when tmux-battery's battery_enabled.tmux
+      # (loaded below) finds a battery; without one, the plugin prints
+      # "Batt: -nan:-nan:-nan". No commas allowed inside the #{?...} branch.
+      set -g status-right '#[fg=green][#[fg=white]#{network_bandwidth}#[fg=green]] #[fg=green][#{cpu_fg_color}#{cpu_percentage}#[fg=green]] #{?#{==:#{@battery_exists},true},#{battery_color_status_bg}Batt:#{battery_percentage} #{battery_remain}#[bg=black] ,}#[fg=green][#[fg=blue]%Y-%m-%d #[fg=blue]%H:%M#[fg=green]]'
       set -g status-right-length 150
       set -g @batt_remain_short 'true'
 
@@ -84,6 +87,7 @@ in
       run-shell ${pkgs.tmuxPlugins.prefix-highlight.rtp}
       run-shell ${pkgs.tmuxPlugins.sidebar.rtp}
       run-shell ${pkgs.tmuxPlugins.resurrect.rtp}
+      run-shell ${pkgs.tmuxPlugins.battery}/share/tmux-plugins/battery/battery_enabled.tmux
       run-shell ${pkgs.tmuxPlugins.battery.rtp}
       run-shell ${tmux-network-bandwidth.rtp}
     '';
