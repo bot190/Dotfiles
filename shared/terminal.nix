@@ -72,8 +72,12 @@ in
       llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.codegraph
       llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.openspec
     ]
-    # Wayland-only; macOS has pbcopy/pbpaste.
-    ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [ wl-clipboard ];
+    # Linux-only: wl-clipboard is Wayland (macOS has pbcopy/pbpaste), and nmon
+    # reads /proc.
+    ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+      wl-clipboard
+      nmon
+    ];
 
   programs = {
     atuin = {
