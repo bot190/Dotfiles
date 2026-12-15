@@ -26,6 +26,13 @@
       smartcase = true;
       undofile = true;
       mouse = "a";
+
+      # Fold by Treesitter syntax in every language with a folds query (LSP
+      # folding would only cover Go and Rust: basedpyright has none).
+      foldmethod = "expr";
+      foldexpr = "v:lua.vim.treesitter.foldexpr()";
+      foldtext = ""; # first line of the fold, with its highlighting
+      foldlevelstart = 99; # open files unfolded
     };
 
     colorschemes.tokyonight.enable = true;
