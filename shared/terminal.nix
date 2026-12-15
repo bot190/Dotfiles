@@ -198,7 +198,7 @@ in
           amend = "!git commit --amend --no-edit --date=now";
           continue = "!${pkgs.lib.getExe git-continue}";
 
-          cdiff = "git diff --cached";
+          cdiff = "diff --cached";
           scommit = "commit -s";
         };
         init.defaultBranch = "main";
