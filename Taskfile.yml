@@ -11,9 +11,9 @@ tasks:
     silent: true
 
   update:
-    desc: Update flake.lock (all inputs, or only those given, e.g. `task update -- nixpkgs`)
+    desc: Update every flake input (or those named, `task update -- nixpkgs`) and commit flake.lock
     cmds:
-      - nix flake update {{.CLI_ARGS}}
+      - scripts/flake-update.sh {{.CLI_ARGS}}
 
   switch:home:
     desc: Switch the standalone home-manager config (non-NixOS hosts)
