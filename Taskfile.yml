@@ -10,6 +10,11 @@ tasks:
       - task --list
     silent: true
 
+  update:
+    desc: Update flake.lock (all inputs, or only those given, e.g. `task update -- nixpkgs`)
+    cmds:
+      - nix flake update {{.CLI_ARGS}}
+
   switch:home:
     desc: Switch the standalone home-manager config (non-NixOS hosts)
     cmds:
