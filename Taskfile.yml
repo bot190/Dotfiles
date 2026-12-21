@@ -10,23 +10,33 @@ tasks:
       - task --list
     silent: true
 
+  check:
+    desc: Evaluate every configuration and run the flake's checks (what CI runs)
+    cmds:
+      - nix flake check -L {{.CLI_ARGS}}
+
+  fmt:
+    desc: Format Nix files
+    cmds:
+      - nix fmt
+
   update:
     desc: Update every flake input (or those named, `task update -- nixpkgs`) and commit flake.lock
     cmds:
       - scripts/flake-update.sh {{.CLI_ARGS}}
 
-  switch:home:
-    desc: Switch the standalone home-manager config (non-NixOS hosts)
+  ben:switch:
+    desc: Switch the standalone Home Manager profile homeConfigurations.ben (non-NixOS hosts)
     cmds:
-      - home-manager switch --flake .#ben
+      - home-manager switch --flake .#ben {{.CLI_ARGS}}
 
-  switch:ingvar:
+  ingvar:switch:
     desc: Rebuild and switch ingvar's NixOS config (includes its home-manager config)
     preconditions:
       - sh: '[ "$(hostname)" = ingvar ]'
-        msg: "switch:ingvar must run on ingvar"
+        msg: "ingvar:switch must run on ingvar"
     cmds:
-      - sudo nixos-rebuild switch --flake .#ingvar
+      - sudo nixos-rebuild switch --flake .#ingvar {{.CLI_ARGS}}
 
   clean:
     desc: Delete user profile generations (incl. home-manager) older than AGE, then GC the store
